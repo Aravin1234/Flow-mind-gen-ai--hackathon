@@ -1,5 +1,5 @@
 from mcp.firestore_mcp import FirestoreMCP
-import json
+from datetime import datetime
 
 class TaskAgent:
     def __init__(self):
@@ -7,23 +7,34 @@ class TaskAgent:
 
     def execute(self, instruction: str, user_id: str) -> dict:
         instruction_lower = instruction.lower()
-        
-        if "create" in instruction_lower or "add" in instruction_lower:
-            # Extract task details from instruction
+
+        if any(w in instruction_lower for w in ["create", "add", "make"]):
+            # Parse individual tasks from the instruction
+            # Remove common prefixes
+            content = instruction
+            for prefix in ["create tasks:", "create task:", "add tasks:", "add task:", "create:", "tasks:"]:
+                if content.lower().startswith(prefix):
+                    content = content[len(prefix):]
+                    break
+
+            # Split by comma or newline to get individual tasks
+            raw_items = [t.strip() for t in content.replace("\n", ",").split(",")]
+            task_titles = [t.lstrip("-•123456789. ").strip() for t in raw_items if len(t.strip()) > 3]
+
+            # Deduplicate and limit to 10
+            task_titles = list(dict.fromkeys(task_titles))[:10]
+
+            if not task_titles:
+                task_titles = [instruction.strip()]
+
             tasks_created = []
-            lines = instruction.split("\n")
-            for line in lines:
-                line = line.strip().lstrip("-•123456789. ")
-                if len(line) > 3:
-                    task = self.mcp.create_task(
-                        user_id=user_id,
-                        title=line,
-                        priority="high" if "urgent" in line.lower() else "medium"
-                    )
-                    tasks_created.append(task)
-            
-            if not tasks_created:
-                task = self.mcp.create_task(user_id=user_id, title=instruction)
+            for title in task_titles:
+                priority = "high" if any(w in title.lower() for w in ["urgent", "critical", "asap"]) else "medium"
+                task = self.mcp.create_task(
+                    user_id=user_id,
+                    title=title,
+                    priority=priority
+                )
                 tasks_created.append(task)
 
             return {
@@ -33,7 +44,7 @@ class TaskAgent:
                 "tasks": tasks_created
             }
 
-        elif "list" in instruction_lower or "get" in instruction_lower or "show" in instruction_lower:
+        elif any(w in instruction_lower for w in ["list", "get", "show", "fetch"]):
             tasks = self.mcp.get_tasks(user_id=user_id)
             return {
                 "agent": "task_agent",

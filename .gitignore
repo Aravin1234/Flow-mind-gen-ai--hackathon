@@ -1,5 +1,10 @@
 __pycache__/
 *.pyc
+*.pyo
 .env
-*.json
-.gcloud/
+*.env
+.git/
+venv/
+.venv/
+*.key
+secrets/

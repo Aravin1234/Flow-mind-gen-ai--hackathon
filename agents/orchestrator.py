@@ -30,8 +30,6 @@ class OrchestratorAgent:
             )
         )
         raw = response.text.strip()
-
-        # Strip markdown fences if Gemini wraps in ```json
         raw = re.sub(r"^```json\s*", "", raw)
         raw = re.sub(r"^```\s*", "", raw)
         raw = re.sub(r"\s*```$", "", raw)
